@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Аккаунты</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, system-ui, sans-serif; }
+  body {
+    min-height: 100vh; padding: 12px; padding-bottom: 30px; color: #fff;
+    background: linear-gradient(160deg, #1a0b2e 0%, #2d1b4e 40%, #0f2d4a 100%);
+  }
+  h1 {
+    font-size: 24px; font-weight: 800; margin-bottom: 12px;
+    background: linear-gradient(90deg, #ffd60a, #ff7b00, #ff2d55);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+  .lang-row { display: flex; gap: 8px; justify-content: flex-end; margin-bottom: 10px; }
+  .lang-btn {
+    padding: 6px 14px; border-radius: 10px; font-size: 13px; font-weight: 600;
+    background: rgba(255,255,255,0.08); color: #fff; border: 1px solid rgba(255,255,255,0.15);
+  }
+  .lang-btn.active { background: linear-gradient(90deg, #7f00ff, #e100ff); border: none; }
+
+  .type-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .type-row label {
+    display: flex; align-items: center;
+    background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 20px; padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .type-row input { display: none; }
+  .type-row label:has(input:checked) {
+    background: linear-gradient(90deg, #7f00ff, #e100ff); border-color: transparent;
+  }
+
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .filters select, .filters input {
+    flex: 1 1 90px; min-width: 90px; outline: none;
+    background: rgba(255,255,255,0.08); color: #fff;
+    border: 1px solid rgba(255,255,255,0.15); border-radius: 12px;
+    padding: 10px; font-size: 14px;
+  }
+  .filters select option { color: #1c1c1e; }
+  .filters input::placeholder { color: rgba(255,255,255,0.4); }
+  .whale-toggle {
+    display: flex; align-items: center; gap: 6px;
+    background: rgba(255,214,10,0.12); border: 1px solid rgba(255,214,10,0.5);
+    border-radius: 12px; padding: 8px 12px; font-size: 14px; font-weight: 600;
+    color: #ffd60a;
+  }
+  .whale-toggle input { width: 16px; height: 16px; accent-color: #ffd60a; }
+
+  #count { color: rgba(255,255,255,0.6); font-size: 13px; margin-bottom: 10px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 12px; }
+
+  .card {
+    background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 18px; padding: 12px; display: flex; flex-direction: column; gap: 7px;
+    backdrop-filter: blur(10px); box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+    transition: transform 0.15s;
+  }
+  .card:active { transform: scale(0.97); }
+  .card img { width: 100%; border-radius: 12px; margin-bottom: 4px; }
+  .card .title { font-size: 15px; font-weight: 700; }
+  .badge-row { display: flex; flex-wrap: wrap; gap: 5px; }
+  .badge {
+    font-size: 11px; font-weight: 700; letter-spacing: 0.3px;
+    padding: 4px 10px; border-radius: 20px;
+    background: linear-gradient(90deg, #b24592, #f15f79);
+  }
+  .badge.Пехота    { background: linear-gradient(90deg, #2ea6ff, #0072ff); }
+  .badge.Райдеры   { background: linear-gradient(90deg, #f5af19, #f12711); }
+  .badge.Лучники   { background: linear-gradient(90deg, #11998e, #38ef7d); }
+  .badge.Осада     { background: linear-gradient(90deg, #9d50bb, #6e48aa); }
+  .badge.Гарнизон  { background: linear-gradient(90deg, #56ab2f, #a8e063); }
+  .whale-badge {
+    font-size: 11px; font-weight: 800; letter-spacing: 0.5px;
+    padding: 4px 10px; border-radius: 20px;
+    background: linear-gradient(90deg, #ffd60a, #ff9500);
+    color: #3a2200; box-shadow: 0 2px 10px rgba(255,180,0,0.45);
+  }
+  .card .meta { font-size: 12px; color: rgba(255,255,255,0.65); line-height: 1.6; }
+  .card .meta b { color: #fff; font-weight: 600; }
+  .linked-yes { color: #38ef7d; font-weight: 600; }
+  .linked-no  { color: #ff7b7b; font-weight: 600; }
+  .card .price { font-size: 18px; font-weight: 800; margin-top: auto; }
+  .card .price s { color: rgba(255,255,255,0.45); font-size: 13px; font-weight: 500; margin-right: 6px; }
+  .card:has(.price s) { border-color: rgba(255,214,10,0.6); }
+
+  .card.whale {
+    background: linear-gradient(160deg, rgba(255,214,10,0.14), rgba(255,140,0,0.06));
+    border: 1px solid rgba(255,214,10,0.75);
+    box-shadow: 0 8px 28px rgba(255,180,0,0.28);
+  }
+  .card.whale .title { color: #ffd60a; }
+  .card.whale .price { color: #ffd60a; text-shadow: 0 0 14px rgba(255,214,10,0.5); }
+
+  .buy-btn {
+    background: linear-gradient(90deg, #ff2d55, #ff7b00); color: #fff; border: none;
+    border-radius: 12px; padding: 10px; font-size: 14px; font-weight: 700;
+    box-shadow: 0 4px 16px rgba(255,45,85,0.45);
+  }
+  .video-btn {
+    background: rgba(255,255,255,0.08); color: #ffd60a;
+    border: 1px solid rgba(255,214,10,0.5); border-radius: 12px;
+    padding: 9px; font-size: 14px; font-weight: 600;
+  }
+  .empty { text-align: center; color: rgba(255,255,255,0.6); padding: 40px 0; }
+  #more {
+    display: block; width: 100%; margin-top: 16px; padding: 14px;
+    background: linear-gradient(90deg, #7f00ff, #e100ff); color: #fff; border: none;
+    border-radius: 14px; font-size: 16px; font-weight: 700;
+    box-shadow: 0 6px 24px rgba(225,0,255,0.4);
+  }
+</style>
+</head>
+<body>
+
+<h1 id="ttl">Аккаунты</h1>
+
+<div class="lang-row">
+  <button id="lang-ru" class="lang-btn active">RU</button>
+  <button id="lang-en" class="lang-btn">EN</button>
+</div>
+
+<div class="type-row" id="types">
+  <label><input type="checkbox" value="Пехота"><span>Пехота</span></label>
+  <label><input type="checkbox" value="Райдеры"><span>Райдеры</span></label>
+  <label><input type="checkbox" value="Лучники"><span>Лучники</span></label>
+  <label><input type="checkbox" value="Осада"><span>Осада</span></label>
+  <label><input type="checkbox" value="Гарнизон"><span>Гарнизон</span></label>
+</div>
+
+<div class="filters">
+  <input id="search" type="text" placeholder="Поиск">
+  <input id="min" type="number" placeholder="от ₽" inputmode="numeric">
+  <input id="max" type="number" placeholder="до ₽" inputmode="numeric">
+  <select id="sort">
+    <option value="asc">Дешёвые</option>
+    <option value="desc">Дорогие</option>
+  </select>
+  <label class="whale-toggle">
+    <input type="checkbox" id="whale"> <span>👑 Только киты</span>
+  </label>
+</div>
+
+<div id="count"></div>
+<div class="grid" id="grid"></div>
+<button id="more" style="display:none">Показать ещё</button>
+
+<script>
+  const tg = window.Telegram.WebApp;
+  tg.expand();
+
+  const MrFreeman_DLS = 'your_channel_admin'; // твой ник без @
+  const https://docs.google.com/spreadsheets/d/e/2PACX-1vQ4qZq-Em703_epCZkJMSqX0oM1Pn5ooE1ySq2iSybe5cz1la--5Ev79eqyWaePt3Iv2xaN-MI8aJil/pubhtml = 'ВСТАВЬ_ССЫЛКУ_ИЗ_ШАГА_2';  // ссылка ...pub?output=tsv
+  const PAGE = 40; // карточек за одну подгрузку
+
+  const LANG = {
+    ru: {
+      title: 'Аккаунты', search: 'Поиск', min: 'от ₽', max: 'до ₽',
+      sortAsc: 'Дешёвые', sortDesc: 'Дорогие',
+      count: 'Найдено: ', noResults: 'Ничего не найдено — измени фильтры',
+      power: 'Мощь:', vip: 'VIP:', hero: 'Герой:',
+      transport: 'Транспорт:', beast: 'Зверь:', linked: 'Привязка:',
+      video: 'Смотреть видео', buy: 'Купить', more: 'Показать ещё',
+      loadErr: 'Не удалось загрузить — закрой и открой приложение',
+    },
+    en: {
+      title: 'Accounts', search: 'Search', min: 'from ₽', max: 'to ₽',
+      sortAsc: 'Cheapest', sortDesc: 'Priciest',
+      count: 'Found: ', noResults: 'No results — adjust filters',
+      power: 'Power:', vip: 'VIP:', hero: 'Hero:',
+      transport: 'Mount:', beast: 'Pet:', linked: 'Linked:',
+      video: 'Watch video', buy: 'Buy', more: 'Show more',
+      loadErr: 'Failed to load — close and reopen the app',
+    }
+  };
+  let currentLang = 'ru';
+
+  let ACCOUNTS = [];
+  let shown = PAGE;
+
+  const $ = id => document.getElementById(id);
+  const grid = $('grid'), searchEl = $('search'),
+        minEl = $('min'), maxEl = $('max'), sortEl = $('sort'),
+        moreEl = $('more'), countEl = $('count'), whaleEl = $('whale');
+
+  async function loadAccounts() {
+    try {
+      const res = await fetch(SHEET_URL + '&t=' + Date.now());
+      const rows = (await res.text()).trim().split('\n').slice(1);
+      ACCOUNTS = rows.map(row => {
+        const [title, type, power, vip, hero, transport, beast, linked,
+               price, oldPrice, status, desc, photo, post, whale] = row.split('\t');
+        const s = (status || '').trim().toLowerCase();
+        return {
+          title: (title || '').trim(),
+          types: (type || '').split(',').map(t => t.trim()).filter(Boolean),
+          power: (power || '').trim(),   vip: (vip || '').trim(),
+          hero: (hero || '').trim(),     transport: (transport || '').trim(),
+          beast: (beast || '').trim(),   linked: (linked || '').trim(),
+          price: parseInt(price) || 0,   oldPrice: parseInt(oldPrice) || 0,
+          desc: (desc || '').trim(),     photo: (photo || '').trim(),
+          post: (post || '').trim(),
+          whale: (whale || '').trim().toLowerCase() === 'да',
+          hidden: s.includes('продан') || s.includes('бронь'),
+        };
+      }).filter(a => a.title && a.price > 0 && !a.hidden);
+    } catch (e) {
+      countEl.textContent = LANG[currentLang].loadErr;
+    }
+    render();
+  }
+
+  function filtered() {
+    const q = searchEl.value.trim().toLowerCase();
+    const selTypes = [...document.querySelectorAll('#types input:checked')].map(i => i.value);
+    let list = ACCOUNTS.filter(a =>
+      (!selTypes.length || selTypes.some(t => a.types.includes(t))) &&
+      (!whaleEl.checked || a.whale) &&
+      (!minEl.value || a.price >= +minEl.value) &&
+      (!maxEl.value || a.price <= +maxEl.value) &&
+      (!q || (a.title + ' ' + a.types.join(' ') + ' ' + a.hero).toLowerCase().includes(q))
+    );
+    list.sort((a, b) => sortEl.value === 'asc' ? a.price - b.price : b.price - a.price);
+    list.sort((a, b) => b.whale - a.whale); // киты всегда сверху
+    return list;
+  }
+
+  function render() {
+    const l = LANG[currentLang];
+    const list = filtered();
+    const chunk = list.slice(0, shown);
+
+    countEl.textContent = l.count + list.length;
+    grid.innerHTML = chunk.length ? '' : `<div class="empty">${l.noResults}</div>`;
+
+    chunk.forEach(a => {
+      const meta = [
+        a.power     ? `${l.power} <b>${a.power}</b>` : '',
+        a.vip       ? `${l.vip} <b>${a.vip}</b>` : '',
+        a.hero      ? `${l.hero} <b>${a.hero}</b>` : '',
+        a.transport ? `${l.transport} <b>${a.transport}</b>` : '',
+        a.beast     ? `${l.beast} <b>${a.beast}</b>` : '',
+        a.linked    ? `${l.linked} <span class="${/не/i.test(a.linked) ? 'linked-no' : 'linked-yes'}">${a.linked}</span>` : '',
+      ].filter(Boolean).join('<br>');
+
+      const priceHtml = a.oldPrice
+        ? `<s>${a.oldPrice.toLocaleString('ru-RU')} ₽</s>${a.price.toLocaleString('ru-RU')} ₽`
+        : `${a.price.toLocaleString('ru-RU')} ₽`;
+
+      const badges = [
+        a.whale ? `<span class="whale-badge">👑 КИТ</span>` : '',
+        ...a.types.map(t => `<span class="badge ${t}">${t}</span>`),
+      ].filter(Boolean).join('');
+
+      const card = document.createElement('div');
+      card.className = 'card' + (a.whale ? ' whale' : '');
+      card.innerHTML = `
+        ${a.photo ? `<img src="${a.photo}">` : ''}
+        ${badges ? `<div class="badge-row">${badges}</div>` : ''}
+        <div class="title">${a.title}</div>
+        ${a.desc ? `<div class="meta">${a.desc}</div>` : ''}
+        ${meta ? `<div class="meta">${meta}</div>` : ''}
+        <div class="price">${priceHtml}</div>
+        ${a.post ? `<button class="video-btn" data-post="${a.post}">${l.video}</button>` : ''}
+        <button class="buy-btn">${l.buy}</button>`;
+
+      card.querySelector('.buy-btn').onclick = () => {
+        const msg = a.whale
+          ? `Здравствуйте! Интересует ${a.title} (кит-аккаунт) — можно обсудить цену?`
+          : `Здравствуйте! Интересует ${a.title}`;
+        tg.openTelegramLink(`https://t.me/${SELLER_USERNAME}?text=${encodeURIComponent(msg)}`);
+      };
+      const v = card.querySelector('.video-btn');
+      if (v) v.onclick = () => tg.openTelegramLink(v.dataset.post);
+      grid.appendChild(card);
+    });
+
+    moreEl.style.display = list.length > shown ? 'block' : 'none';
+    moreEl.textContent = l.more;
+  }
+
+  function setLang(lang) {
+    currentLang = lang;
+    const l = LANG[lang];
+    $('ttl').textContent = l.title;
+    searchEl.placeholder = l.search;
+    minEl.placeholder = l.min;
+    maxEl.placeholder = l.max;
+    sortEl.options[0].text = l.sortAsc;
+    sortEl.options[1].text = l.sortDesc;
+    document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('active', b.id === 'lang-' + lang));
+    render();
+  }
+  $('lang-ru').onclick = () => setLang('ru');
+  $('lang-en').onclick = () => setLang('en');
+
+  moreEl.onclick = () => { shown += PAGE; render(); };
+  document.querySelectorAll('#types input').forEach(el =>
+    el.addEventListener('change', () => { shown = PAGE; render(); })
+  );
+  [whaleEl, minEl, maxEl, sortEl, searchEl].forEach(el =>
+    el.addEventListener('input', () => { shown = PAGE; render(); })
+  );
+
+  loadAccounts();
+</script>
+
+</body>
+</html>
